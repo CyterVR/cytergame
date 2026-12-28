@@ -1,0 +1,57 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<title>3D Baseplate</title>
+
+<style>
+body {
+    margin: 0;
+    background: #87ceeb;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    perspective: 900px;
+}
+
+.baseplate {
+    width: 600px;
+    height: 600px;
+    background-color: #168a36;
+    background-image:
+        radial-gradient(circle, #29b34d 5px, transparent 6px);
+    background-size: 40px 40px;
+    border: 4px solid #126b2c;
+    box-shadow: 0 25px 0 #105522;
+    transform: rotateX(60deg) rotateZ(-25deg);
+    position: relative;
+}
+
+.baseplate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            transparent 0px,
+            transparent 39px,
+            rgba(0,0,0,0.08) 40px
+        ),
+        repeating-linear-gradient(
+            90deg,
+            transparent 0px,
+            transparent 39px,
+            rgba(0,0,0,0.08) 40px
+        );
+}
+</style>
+</head>
+
+<body>
+    <div class="baseplate"></div>
+</body>
+</html>
+```

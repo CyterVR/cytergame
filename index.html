@@ -231,10 +231,20 @@
       mobileControls.classList.remove('visible');
     }
 
+    function updateControlsInfo() {
+      const help = document.getElementById('help');
+      if (selectedDevice === 'mobile') {
+        help.innerHTML = '<strong>CONTROLS — MOBILE</strong><br>JOYSTICK — Move<br>JUMP BUTTON — Jump<br>SWIPE SCREEN — Look around';
+      } else {
+        help.innerHTML = '<strong>CONTROLS — PC</strong><br>W A S D — Move<br>SPACE — Jump<br>MOUSE — Look around<br>ESC — Unlock mouse';
+      }
+    }
+
     function updateDeviceControls() {
       const isMobile = selectedDevice === 'mobile';
       mobileControls.classList.toggle('visible', isMobile && game.classList.contains('active'));
       lockMessage.style.display = isMobile || document.pointerLockElement === canvas ? 'none' : 'block';
+      updateControlsInfo();
     }
 
     document.getElementById('playButton').addEventListener('click', enterGame);

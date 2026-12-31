@@ -103,6 +103,73 @@
       letter-spacing: .22em;
       text-transform: uppercase;
     }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(2, 7, 14, .76);
+      backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.open { display: grid; }
+    .settings-window {
+      width: min(100%, 420px);
+      padding: 28px;
+      border: 1px solid rgba(86, 200, 255, .42);
+      border-radius: 12px;
+      background: linear-gradient(145deg, #14263a, #0a1421);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .55), 0 0 35px rgba(0, 153, 255, .12);
+      text-align: left;
+    }
+    .settings-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .settings-heading h2 {
+      margin: 0;
+      color: #f4f7fb;
+      font-size: 22px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .close-button {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+    .setting-label {
+      display: block;
+      margin-bottom: 10px;
+      color: #a9c1d8;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .device-select {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 14px;
+      border: 1px solid rgba(130, 205, 255, .35);
+      border-radius: 6px;
+      outline: none;
+      color: #f5faff;
+      background: #0b1928;
+      font: inherit;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .device-select:focus { border-color: #48c3ff; }
+    .device-select option { color: #f5faff; background: #0b1928; }
+
     @media (max-height: 600px) {
       .menu { padding: 20px; }
       h1 { margin-bottom: 24px; }
@@ -117,9 +184,48 @@
     <p class="eyebrow">Welcome to</p>
     <h1>CyterX <span>Drive</span></h1>
     <button class="play" type="button">PLAY</button>
-    <button class="secondary" type="button">Settings</button>
+    <button class="secondary" id="settingsButton" type="button">Settings</button>
     <button class="secondary" type="button">About</button>
     <p class="footer">Start your engine. Own the road.</p>
   </main>
+
+  <div class="modal-backdrop" id="settingsBackdrop" aria-hidden="true">
+    <section class="settings-window" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-heading">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="close-button" id="closeSettings" type="button" aria-label="Close settings">×</button>
+      </div>
+      <label class="setting-label" for="deviceSelect">Device</label>
+      <select class="device-select" id="deviceSelect">
+        <option value="mobile">Mobile</option>
+        <option value="pc">PC</option>
+      </select>
+    </section>
+  </div>
+
+  <script>
+    const settingsButton = document.getElementById('settingsButton');
+    const settingsBackdrop = document.getElementById('settingsBackdrop');
+    const closeSettings = document.getElementById('closeSettings');
+
+    function openSettings() {
+      settingsBackdrop.classList.add('open');
+      settingsBackdrop.setAttribute('aria-hidden', 'false');
+    }
+
+    function hideSettings() {
+      settingsBackdrop.classList.remove('open');
+      settingsBackdrop.setAttribute('aria-hidden', 'true');
+    }
+
+    settingsButton.addEventListener('click', openSettings);
+    closeSettings.addEventListener('click', hideSettings);
+    settingsBackdrop.addEventListener('click', event => {
+      if (event.target === settingsBackdrop) hideSettings();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') hideSettings();
+    });
+  </script>
 </body>
 </html>

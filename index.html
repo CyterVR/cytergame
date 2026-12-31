@@ -25,7 +25,7 @@
     .footer { margin-top:34px; color:#71849a; font-size:10px; letter-spacing:.22em; text-transform:uppercase; }
     #game { position:fixed; inset:0; display:none; background:#87bce5; }
     #game.active { display:block; }
-    #gameCanvas { width:100%; height:100%; display:block; outline:none; }
+    #gameCanvas { width:100%; height:100%; display:block; outline:none; touch-action:none; }
     #hud { position:absolute; inset:0; pointer-events:none; }
     #help { position:absolute; left:18px; top:18px; padding:12px 15px; border:1px solid rgba(255,255,255,.18); border-radius:8px; background:rgba(5,12,22,.62); color:#fff; font-size:12px; line-height:1.7; text-shadow:0 1px 2px #000; }
     #help strong { color:#6ed4ff; letter-spacing:.12em; }
@@ -60,7 +60,7 @@
     #mobileLeft { left:0; top:53px; }
     #mobileBack { left:53px; top:106px; }
     #mobileRight { right:0; top:53px; }
-    #mobileJump { right:24px; bottom:35px; width:76px; height:76px; border-radius:50%; font-size:13px; letter-spacing:.08em; }
+    #mobileJump { pointer-events:auto; right:24px; bottom:35px; width:76px; height:76px; border-radius:50%; font-size:13px; letter-spacing:.08em; }
     @media(max-width:600px) { #help { top:10px; left:10px; padding:8px 10px; font-size:10px; } #backButton { top:10px; right:10px; padding:9px 11px; font-size:11px; } #mobileJump { right:18px; bottom:24px; } #mobileControls .mobile-pad { left:14px; bottom:14px; transform:scale(.9); transform-origin:bottom left; } }
     @media(max-height:600px) { .menu-content{padding:20px} h1{margin-bottom:24px} .play{min-height:64px} .secondary{min-height:44px} }
   </style>
@@ -249,7 +249,7 @@
     // dedicated keyboard shortcut so returning to the menu is always possible.
     backButton.addEventListener('click', leaveGame);
     canvas.addEventListener('click', () => {
-      if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+      if (selectedDevice === 'pc' && document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
     });
     document.addEventListener('pointerlockchange', () => {
       if (selectedDevice === 'pc') lockMessage.style.display = document.pointerLockElement === canvas ? 'none' : 'block';

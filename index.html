@@ -31,7 +31,7 @@
     #help strong { color:#6ed4ff; letter-spacing:.12em; }
     #lockMessage { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:16px 22px; border:1px solid rgba(255,255,255,.25); border-radius:9px; background:rgba(5,12,22,.78); text-align:center; font-size:14px; line-height:1.6; }
     #lockMessage b { color:#6ed4ff; }
-    #backButton { position:absolute; right:18px; top:18px; pointer-events:auto; padding:11px 15px; border:1px solid rgba(255,255,255,.25); border-radius:7px; color:white; background:rgba(5,12,22,.65); font-weight:700; letter-spacing:.08em; }
+    #unlockHint { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); padding:7px 12px; border:1px solid rgba(255,255,255,.16); border-radius:6px; background:rgba(5,12,22,.55); color:rgba(255,255,255,.82); font-size:11px; letter-spacing:.06em; white-space:nowrap; text-shadow:0 1px 2px #000; }\n    #backButton { position:absolute; right:18px; top:18px; pointer-events:auto; padding:11px 15px; border:1px solid rgba(255,255,255,.25); border-radius:7px; color:white; background:rgba(5,12,22,.65); font-weight:700; letter-spacing:.08em; }
     #backButton:hover { background:rgba(25,61,88,.95); }
     .modal-backdrop { position:fixed; inset:0; z-index:5; display:none; place-items:center; padding:20px; background:rgba(2,7,14,.76); backdrop-filter:blur(8px); }
     .modal-backdrop.open { display:grid; }
@@ -59,7 +59,7 @@
   <section id="game">
     <canvas id="gameCanvas"></canvas>
     <div id="hud">
-      <div id="help"><strong>CONTROLS</strong><br>W A S D — Move<br>SPACE — Jump<br>MOUSE — Look around<br>ESC — Release mouse</div>
+      <div id="help"><strong>CONTROLS</strong><br>W A S D — Move<br>SPACE — Jump<br>MOUSE — Look around<br>ESC / V — Unlock mouse</div>\n      <div id="unlockHint">Press V to unlock mouse</div>
       <div id="lockMessage">Click to capture your mouse<br><b>WASD</b> to move · <b>SPACE</b> to jump</div>
       <button id="backButton">MAIN MENU</button>
     </div>
@@ -204,7 +204,7 @@
     document.addEventListener('mousemove', event => {
       if (document.pointerLockElement !== canvas) return;
       yaw -= event.movementX * 0.0025;
-      pitch -= event.movementY * 0.002;
+      pitch += event.movementY * 0.002;
       pitch = Math.max(-0.65, Math.min(0.55, pitch));
     });
 

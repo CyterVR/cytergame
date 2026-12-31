@@ -52,14 +52,11 @@
     .switch input:focus-visible + .switch-track { outline:2px solid #8be0ff; outline-offset:3px; }
     #mobileControls { position:absolute; inset:0; display:none; pointer-events:none; touch-action:none; }
     #mobileControls.visible { display:block; }
-    .mobile-pad { position:absolute; left:22px; bottom:24px; width:156px; height:156px; pointer-events:auto; }
-    .mobile-key, #mobileJump { position:absolute; display:grid; place-items:center; border:1px solid rgba(255,255,255,.42); border-radius:14px; color:#fff; background:rgba(5,12,22,.58); font-size:22px; font-weight:800; user-select:none; -webkit-user-select:none; touch-action:none; }
-    .mobile-key { width:50px; height:50px; }
-    .mobile-key:active, #mobileJump:active { background:rgba(22,139,223,.85); }
-    #mobileForward { left:53px; top:0; }
-    #mobileLeft { left:0; top:53px; }
-    #mobileBack { left:53px; top:106px; }
-    #mobileRight { right:0; top:53px; }
+    .mobile-pad { position:absolute; left:22px; bottom:24px; width:150px; height:150px; pointer-events:auto; border:2px solid rgba(255,255,255,.42); border-radius:50%; background:rgba(5,12,22,.42); box-shadow:inset 0 0 22px rgba(255,255,255,.08),0 5px 20px rgba(0,0,0,.22); touch-action:none; user-select:none; -webkit-user-select:none; }
+    .mobile-pad::before { content:""; position:absolute; left:50%; top:50%; width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.25); transform:translate(-50%,-50%); }
+    #joystickKnob { position:absolute; left:50%; top:50%; width:62px; height:62px; border:2px solid rgba(255,255,255,.65); border-radius:50%; background:rgba(22,139,223,.78); box-shadow:0 4px 14px rgba(0,0,0,.3); transform:translate(-50%,-50%); pointer-events:none; }
+    #mobileJump { position:absolute; display:grid; place-items:center; border:1px solid rgba(255,255,255,.42); color:#fff; background:rgba(5,12,22,.58); font-weight:800; user-select:none; -webkit-user-select:none; touch-action:none; }
+    #mobileJump:active { background:rgba(22,139,223,.85); }
     #mobileJump { pointer-events:auto; right:24px; bottom:35px; width:76px; height:76px; border-radius:50%; font-size:13px; letter-spacing:.08em; }
     @media(max-width:600px) { #help { top:10px; left:10px; padding:8px 10px; font-size:10px; } #backButton { top:10px; right:10px; padding:9px 11px; font-size:11px; } #mobileJump { right:18px; bottom:24px; } #mobileControls .mobile-pad { left:14px; bottom:14px; transform:scale(.9); transform-origin:bottom left; } }
     @media(max-height:600px) { .menu-content{padding:20px} h1{margin-bottom:24px} .play{min-height:64px} .secondary{min-height:44px} }
@@ -84,11 +81,8 @@
       <div id="lockMessage">Click to capture your mouse<br><b>WASD</b> to move · <b>SPACE</b> to jump</div>
       <button id="backButton">MAIN MENU</button>
       <div id="mobileControls" aria-label="Mobile movement controls">
-        <div class="mobile-pad">
-          <button class="mobile-key" id="mobileForward" data-key="KeyW" aria-label="Move forward">▲</button>
-          <button class="mobile-key" id="mobileLeft" data-key="KeyA" aria-label="Move left">◀</button>
-          <button class="mobile-key" id="mobileBack" data-key="KeyS" aria-label="Move backward">▼</button>
-          <button class="mobile-key" id="mobileRight" data-key="KeyD" aria-label="Move right">▶</button>
+        <div class="mobile-pad" id="mobileJoystick" aria-label="Movement joystick">
+          <div id="joystickKnob"></div>
         </div>
         <button id="mobileJump">JUMP</button>
       </div>
@@ -233,6 +227,7 @@
       game.classList.remove('active');
       menu.style.display = 'grid';
       for (const key in keys) keys[key] = false;
+      resetJoystick();
       mobileControls.classList.remove('visible');
     }
 
@@ -275,19 +270,41 @@
     });
     document.addEventListener('keyup', event => { keys[event.code] = false; });
 
-    // Mobile: hold the on-screen direction buttons to move, and drag the world to look.
-    mobileControls.querySelectorAll('[data-key]').forEach(button => {
-      const key = button.dataset.key;
-      const release = event => { event.preventDefault(); keys[key] = false; };
-      button.addEventListener('pointerdown', event => {
-        event.preventDefault();
-        keys[key] = true;
-        button.setPointerCapture?.(event.pointerId);
-      });
-      button.addEventListener('pointerup', release);
-      button.addEventListener('pointercancel', release);
-      button.addEventListener('lostpointercapture', () => { keys[key] = false; });
+    // Mobile virtual joystick: drag the knob to move in any direction.
+    const mobileJoystick = document.getElementById('mobileJoystick');
+    const joystickKnob = document.getElementById('joystickKnob');
+    let joystickX = 0, joystickY = 0, joystickPointer = null;
+    function resetJoystick() {
+      joystickX = 0; joystickY = 0; joystickPointer = null;
+      joystickKnob.style.left = '50%';
+      joystickKnob.style.top = '50%';
+    }
+    mobileJoystick.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      joystickPointer = event.pointerId;
+      mobileJoystick.setPointerCapture(event.pointerId);
+      updateJoystick(event);
     });
+    mobileJoystick.addEventListener('pointermove', event => {
+      if (event.pointerId === joystickPointer) updateJoystick(event);
+    });
+    function updateJoystick(event) {
+      const rect = mobileJoystick.getBoundingClientRect();
+      const radius = rect.width * .29;
+      const dx = event.clientX - (rect.left + rect.width / 2);
+      const dy = event.clientY - (rect.top + rect.height / 2);
+      const length = Math.hypot(dx, dy);
+      const scale = length > radius ? radius / length : 1;
+      const x = dx * scale, y = dy * scale;
+      joystickX = x / radius;
+      joystickY = y / radius;
+      joystickKnob.style.left = `calc(50% + ${x}px)`;
+      joystickKnob.style.top = `calc(50% + ${y}px)`;
+    }
+    const releaseJoystick = event => { if (event.pointerId === joystickPointer) resetJoystick(); };
+    mobileJoystick.addEventListener('pointerup', releaseJoystick);
+    mobileJoystick.addEventListener('pointercancel', releaseJoystick);
+    mobileJoystick.addEventListener('lostpointercapture', resetJoystick);
     const mobileJump = document.getElementById('mobileJump');
     const jump = event => {
       event.preventDefault();
@@ -330,10 +347,10 @@
         const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
         const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
         const move = new THREE.Vector3();
-        if (keys.KeyW) move.add(forward);
-        if (keys.KeyS) move.sub(forward);
-        if (keys.KeyD) move.add(right);
-        if (keys.KeyA) move.sub(right);
+        const inputX = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (selectedDevice === 'mobile' ? joystickX : 0);
+        const inputY = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + (selectedDevice === 'mobile' ? joystickY : 0);
+        move.addScaledVector(right, inputX);
+        move.addScaledVector(forward, -inputY);
         if (move.lengthSq() > 0) {
           move.normalize().multiplyScalar(11 * dt);
           player.position.add(move);
@@ -366,6 +383,7 @@
     deviceSelect.addEventListener('change', () => {
       selectedDevice = deviceSelect.value;
       for (const key in keys) keys[key] = false;
+      resetJoystick();
       if (selectedDevice === 'mobile') document.exitPointerLock?.();
       updateDeviceControls();
     });

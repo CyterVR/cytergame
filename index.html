@@ -6,225 +6,268 @@
   <title>CyterX Drive</title>
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-      color: #f4f7fb;
-      font-family: Arial, Helvetica, sans-serif;
-      background:
-        radial-gradient(ellipse at 50% 42%, rgba(0, 153, 255, .18), transparent 42%),
-        linear-gradient(145deg, #080d16 0%, #101b2b 55%, #070b12 100%);
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font-family: Arial, Helvetica, sans-serif; background: #080d16; color: #f4f7fb; }
+    button { font: inherit; cursor: pointer; }
+    #menu {
+      position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; text-align: center;
+      background: radial-gradient(ellipse at 50% 42%, rgba(0,153,255,.18), transparent 42%), linear-gradient(145deg,#080d16,#101b2b 55%,#070b12);
     }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      opacity: .17;
-      background-image: linear-gradient(rgba(130,180,220,.18) 1px, transparent 1px),
-                        linear-gradient(90deg, rgba(130,180,220,.18) 1px, transparent 1px);
-      background-size: 48px 48px;
-      transform: perspective(500px) rotateX(58deg) scale(1.8) translateY(24%);
-      transform-origin: center bottom;
-      pointer-events: none;
-    }
-    .menu {
-      position: relative;
-      z-index: 1;
-      width: min(90vw, 520px);
-      text-align: center;
-      padding: 48px 28px;
-    }
-    .eyebrow {
-      margin: 0 0 12px;
-      color: #56c8ff;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: .42em;
-      text-transform: uppercase;
-    }
-    h1 {
-      margin: 0 0 42px;
-      font-size: clamp(42px, 9vw, 72px);
-      line-height: .95;
-      font-weight: 900;
-      letter-spacing: -.065em;
-      text-transform: uppercase;
-      text-shadow: 0 8px 35px rgba(0, 153, 255, .24);
-    }
-    h1 span { color: #39baff; }
-    button {
-      display: block;
-      width: 100%;
-      border: 1px solid rgba(130, 205, 255, .28);
-      color: #f5faff;
-      background: rgba(17, 33, 51, .82);
-      font: inherit;
-      font-weight: 800;
-      letter-spacing: .16em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
-    }
-    button:hover {
-      transform: translateY(-3px);
-      border-color: #48c3ff;
-      background: rgba(25, 61, 88, .94);
-      box-shadow: 0 10px 30px rgba(0, 153, 255, .14);
-    }
-    button:active { transform: translateY(0) scale(.99); }
-    .play {
-      min-height: 82px;
-      margin-bottom: 16px;
-      border: 0;
-      border-radius: 8px;
-      color: #06111b;
-      background: linear-gradient(110deg, #55d1ff, #168bdf);
-      font-size: 25px;
-      box-shadow: 0 12px 38px rgba(0, 145, 255, .22);
-    }
-    .play:hover {
-      color: #06111b;
-      background: linear-gradient(110deg, #8be0ff, #35aaff);
-      box-shadow: 0 14px 42px rgba(0, 145, 255, .34);
-    }
-    .secondary {
-      min-height: 54px;
-      margin-top: 10px;
-      border-radius: 6px;
-      font-size: 13px;
-    }
-    .footer {
-      margin-top: 34px;
-      color: #71849a;
-      font-size: 10px;
-      letter-spacing: .22em;
-      text-transform: uppercase;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 5;
-      display: none;
-      place-items: center;
-      padding: 20px;
-      background: rgba(2, 7, 14, .76);
-      backdrop-filter: blur(8px);
-    }
-    .modal-backdrop.open { display: grid; }
-    .settings-window {
-      width: min(100%, 420px);
-      padding: 28px;
-      border: 1px solid rgba(86, 200, 255, .42);
-      border-radius: 12px;
-      background: linear-gradient(145deg, #14263a, #0a1421);
-      box-shadow: 0 24px 80px rgba(0, 0, 0, .55), 0 0 35px rgba(0, 153, 255, .12);
-      text-align: left;
-    }
-    .settings-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 26px;
-    }
-    .settings-heading h2 {
-      margin: 0;
-      color: #f4f7fb;
-      font-size: 22px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-    .close-button {
-      width: 36px;
-      height: 36px;
-      border-radius: 6px;
-      font-size: 20px;
-      letter-spacing: 0;
-    }
-    .setting-label {
-      display: block;
-      margin-bottom: 10px;
-      color: #a9c1d8;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: .18em;
-      text-transform: uppercase;
-    }
-    .device-select {
-      width: 100%;
-      min-height: 52px;
-      padding: 0 14px;
-      border: 1px solid rgba(130, 205, 255, .35);
-      border-radius: 6px;
-      outline: none;
-      color: #f5faff;
-      background: #0b1928;
-      font: inherit;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    .device-select:focus { border-color: #48c3ff; }
-    .device-select option { color: #f5faff; background: #0b1928; }
-
-    @media (max-height: 600px) {
-      .menu { padding: 20px; }
-      h1 { margin-bottom: 24px; }
-      .play { min-height: 64px; }
-      .secondary { min-height: 44px; }
-      .footer { margin-top: 18px; }
-    }
+    #menu::before { content:""; position:absolute; inset:0; opacity:.17; pointer-events:none; background-image:linear-gradient(rgba(130,180,220,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(130,180,220,.18) 1px,transparent 1px); background-size:48px 48px; transform:perspective(500px) rotateX(58deg) scale(1.8) translateY(24%); transform-origin:center bottom; }
+    .menu-content { position:relative; width:min(90vw,520px); padding:40px 28px; }
+    .eyebrow { margin:0 0 12px; color:#56c8ff; font-size:12px; font-weight:700; letter-spacing:.42em; text-transform:uppercase; }
+    h1 { margin:0 0 42px; font-size:clamp(42px,9vw,72px); line-height:.95; font-weight:900; letter-spacing:-.065em; text-transform:uppercase; text-shadow:0 8px 35px rgba(0,153,255,.24); }
+    h1 span { color:#39baff; }
+    .menu-button { display:block; width:100%; border:1px solid rgba(130,205,255,.28); border-radius:6px; color:#f5faff; background:rgba(17,33,51,.82); font-weight:800; letter-spacing:.16em; text-transform:uppercase; transition:.18s; }
+    .menu-button:hover { transform:translateY(-3px); border-color:#48c3ff; background:rgba(25,61,88,.94); box-shadow:0 10px 30px rgba(0,153,255,.14); }
+    .play { min-height:82px; margin-bottom:16px; border:0; border-radius:8px; color:#06111b; background:linear-gradient(110deg,#55d1ff,#168bdf); font-size:25px; box-shadow:0 12px 38px rgba(0,145,255,.22); }
+    .play:hover { color:#06111b; background:linear-gradient(110deg,#8be0ff,#35aaff); }
+    .secondary { min-height:54px; margin-top:10px; font-size:13px; }
+    .footer { margin-top:34px; color:#71849a; font-size:10px; letter-spacing:.22em; text-transform:uppercase; }
+    #game { position:fixed; inset:0; display:none; background:#87bce5; }
+    #game.active { display:block; }
+    #gameCanvas { width:100%; height:100%; display:block; outline:none; }
+    #hud { position:absolute; inset:0; pointer-events:none; }
+    #help { position:absolute; left:18px; top:18px; padding:12px 15px; border:1px solid rgba(255,255,255,.18); border-radius:8px; background:rgba(5,12,22,.62); color:#fff; font-size:12px; line-height:1.7; text-shadow:0 1px 2px #000; }
+    #help strong { color:#6ed4ff; letter-spacing:.12em; }
+    #lockMessage { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:16px 22px; border:1px solid rgba(255,255,255,.25); border-radius:9px; background:rgba(5,12,22,.78); text-align:center; font-size:14px; line-height:1.6; }
+    #lockMessage b { color:#6ed4ff; }
+    #backButton { position:absolute; right:18px; top:18px; pointer-events:auto; padding:11px 15px; border:1px solid rgba(255,255,255,.25); border-radius:7px; color:white; background:rgba(5,12,22,.65); font-weight:700; letter-spacing:.08em; }
+    #backButton:hover { background:rgba(25,61,88,.95); }
+    .modal-backdrop { position:fixed; inset:0; z-index:5; display:none; place-items:center; padding:20px; background:rgba(2,7,14,.76); backdrop-filter:blur(8px); }
+    .modal-backdrop.open { display:grid; }
+    .settings-window { width:min(100%,420px); padding:28px; border:1px solid rgba(86,200,255,.42); border-radius:12px; background:linear-gradient(145deg,#14263a,#0a1421); box-shadow:0 24px 80px rgba(0,0,0,.55); text-align:left; }
+    .settings-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
+    .settings-heading h2 { margin:0; font-size:22px; letter-spacing:.08em; text-transform:uppercase; }
+    .close-button { width:36px; height:36px; border:1px solid rgba(130,205,255,.28); border-radius:6px; color:white; background:#14263a; font-size:20px; }
+    .setting-label { display:block; margin-bottom:10px; color:#a9c1d8; font-size:12px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
+    .device-select { width:100%; min-height:52px; padding:0 14px; border:1px solid rgba(130,205,255,.35); border-radius:6px; outline:none; color:#f5faff; background:#0b1928; font:inherit; }
+    @media(max-height:600px) { .menu-content{padding:20px} h1{margin-bottom:24px} .play{min-height:64px} .secondary{min-height:44px} }
   </style>
 </head>
 <body>
-  <main class="menu">
-    <p class="eyebrow">Welcome to</p>
-    <h1>CyterX <span>Drive</span></h1>
-    <button class="play" type="button">PLAY</button>
-    <button class="secondary" id="settingsButton" type="button">Settings</button>
-    <button class="secondary" type="button">About</button>
-    <p class="footer">Start your engine. Own the road.</p>
+  <main id="menu">
+    <div class="menu-content">
+      <p class="eyebrow">Welcome to</p>
+      <h1>CyterX <span>Drive</span></h1>
+      <button class="menu-button play" id="playButton">PLAY</button>
+      <button class="menu-button secondary" id="settingsButton">Settings</button>
+      <button class="menu-button secondary" id="aboutButton">About</button>
+      <p class="footer">Start your engine. Own the road.</p>
+    </div>
   </main>
+
+  <section id="game">
+    <canvas id="gameCanvas"></canvas>
+    <div id="hud">
+      <div id="help"><strong>CONTROLS</strong><br>W A S D — Move<br>SPACE — Jump<br>MOUSE — Look around<br>ESC — Release mouse</div>
+      <div id="lockMessage">Click to capture your mouse<br><b>WASD</b> to move · <b>SPACE</b> to jump</div>
+      <button id="backButton">MAIN MENU</button>
+    </div>
+  </section>
 
   <div class="modal-backdrop" id="settingsBackdrop" aria-hidden="true">
     <section class="settings-window" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div class="settings-heading">
-        <h2 id="settingsTitle">Settings</h2>
-        <button class="close-button" id="closeSettings" type="button" aria-label="Close settings">×</button>
-      </div>
+      <div class="settings-heading"><h2 id="settingsTitle">Settings</h2><button class="close-button" id="closeSettings" aria-label="Close settings">×</button></div>
       <label class="setting-label" for="deviceSelect">Device</label>
-      <select class="device-select" id="deviceSelect">
-        <option value="mobile">Mobile</option>
-        <option value="pc">PC</option>
-      </select>
+      <select class="device-select" id="deviceSelect"><option value="mobile">Mobile</option><option value="pc" selected>PC</option></select>
     </section>
   </div>
 
-  <script>
-    const settingsButton = document.getElementById('settingsButton');
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+    const menu = document.getElementById('menu');
+    const game = document.getElementById('game');
+    const canvas = document.getElementById('gameCanvas');
+    const lockMessage = document.getElementById('lockMessage');
     const settingsBackdrop = document.getElementById('settingsBackdrop');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87bce5);
+    scene.fog = new THREE.Fog(0x87bce5, 65, 180);
+
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 300);
+    const hemi = new THREE.HemisphereLight(0xe5f5ff, 0x65734d, 2.1);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+    sun.position.set(-35, 55, 25);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
+    sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
+    scene.add(sun);
+
+    // A classic, flat Roblox-style baseplate.
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(160, 2, 160),
+      new THREE.MeshStandardMaterial({ color: 0x4d9b52, roughness: 1 })
+    );
+    plate.position.y = -1;
+    plate.receiveShadow = true;
+    scene.add(plate);
+
+    const grid = new THREE.GridHelper(160, 80, 0x367c3d, 0x70b876);
+    grid.position.y = 0.012;
+    scene.add(grid);
+
+    // Small raised studs across the baseplate.
+    const studGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12);
+    const studMat = new THREE.MeshStandardMaterial({ color: 0x65ad68, roughness: 1 });
+    const studs = new THREE.InstancedMesh(studGeo, studMat, 40 * 40);
+    const dummy = new THREE.Object3D();
+    let studIndex = 0;
+    for (let x = -78; x <= 78; x += 4) {
+      for (let z = -78; z <= 78; z += 4) {
+        dummy.position.set(x, 0.06, z);
+        dummy.updateMatrix();
+        studs.setMatrixAt(studIndex++, dummy.matrix);
+      }
+    }
+    studs.castShadow = true;
+    studs.receiveShadow = true;
+    scene.add(studs);
+
+    // Simple block character.
+    const player = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 2.2, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0x168bdf, roughness: 0.75 })
+    );
+    body.position.y = 1.25;
+    body.castShadow = true;
+    player.add(body);
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(1.25, 1.1, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0xffc98b, roughness: 0.8 })
+    );
+    head.position.set(0, 2.9, 0);
+    head.castShadow = true;
+    player.add(head);
+    scene.add(player);
+    player.position.set(0, 0, 8);
+
+    const keys = {};
+    let yaw = 0;
+    let pitch = -0.18;
+    let verticalVelocity = 0;
+    let grounded = true;
+    let lastTime = performance.now();
+    const clock = new THREE.Clock();
+
+    function resize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    window.addEventListener('resize', resize);
+
+    function updateCamera() {
+      const target = new THREE.Vector3(player.position.x, player.position.y + 2.1, player.position.z);
+      const distance = 8;
+      const horizontal = Math.cos(pitch) * distance;
+      camera.position.set(
+        target.x + Math.sin(yaw) * horizontal,
+        target.y + 2.1 + Math.sin(pitch) * distance,
+        target.z + Math.cos(yaw) * horizontal
+      );
+      camera.lookAt(target);
+    }
+
+    function enterGame() {
+      menu.style.display = 'none';
+      game.classList.add('active');
+      updateCamera();
+      canvas.requestPointerLock?.();
+    }
+    function leaveGame() {
+      document.exitPointerLock?.();
+      game.classList.remove('active');
+      menu.style.display = 'grid';
+      for (const key in keys) keys[key] = false;
+    }
+
+    document.getElementById('playButton').addEventListener('click', enterGame);
+    document.getElementById('backButton').addEventListener('click', leaveGame);
+    canvas.addEventListener('click', () => {
+      if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      lockMessage.style.display = document.pointerLockElement === canvas ? 'none' : 'block';
+    });
+    document.addEventListener('mousemove', event => {
+      if (document.pointerLockElement !== canvas) return;
+      yaw -= event.movementX * 0.0025;
+      pitch -= event.movementY * 0.002;
+      pitch = Math.max(-0.65, Math.min(0.55, pitch));
+    });
+
+    document.addEventListener('keydown', event => {
+      if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)) event.preventDefault();
+      keys[event.code] = true;
+      if (event.code === 'Space' && grounded && game.classList.contains('active')) {
+        verticalVelocity = 9;
+        grounded = false;
+      }
+      if (event.code === 'Escape') {
+        for (const key in keys) keys[key] = false;
+      }
+    });
+    document.addEventListener('keyup', event => { keys[event.code] = false; });
+    window.addEventListener('blur', () => { for (const key in keys) keys[key] = false; });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.04);
+      lastTime = now;
+
+      if (game.classList.contains('active')) {
+        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        const move = new THREE.Vector3();
+        if (keys.KeyW) move.add(forward);
+        if (keys.KeyS) move.sub(forward);
+        if (keys.KeyD) move.add(right);
+        if (keys.KeyA) move.sub(right);
+        if (move.lengthSq() > 0) {
+          move.normalize().multiplyScalar(11 * dt);
+          player.position.add(move);
+          player.rotation.y = Math.atan2(-move.x, -move.z);
+        }
+
+        verticalVelocity -= 24 * dt;
+        player.position.y += verticalVelocity * dt;
+        if (player.position.y <= 0) {
+          player.position.y = 0;
+          verticalVelocity = 0;
+          grounded = true;
+        }
+        player.position.x = THREE.MathUtils.clamp(player.position.x, -78, 78);
+        player.position.z = THREE.MathUtils.clamp(player.position.z, -78, 78);
+        updateCamera();
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+
+    const settingsButton = document.getElementById('settingsButton');
     const closeSettings = document.getElementById('closeSettings');
-
-    function openSettings() {
-      settingsBackdrop.classList.add('open');
-      settingsBackdrop.setAttribute('aria-hidden', 'false');
-    }
-
-    function hideSettings() {
-      settingsBackdrop.classList.remove('open');
-      settingsBackdrop.setAttribute('aria-hidden', 'true');
-    }
-
-    settingsButton.addEventListener('click', openSettings);
-    closeSettings.addEventListener('click', hideSettings);
+    settingsButton.addEventListener('click', () => settingsBackdrop.classList.add('open'));
+    closeSettings.addEventListener('click', () => settingsBackdrop.classList.remove('open'));
     settingsBackdrop.addEventListener('click', event => {
-      if (event.target === settingsBackdrop) hideSettings();
+      if (event.target === settingsBackdrop) settingsBackdrop.classList.remove('open');
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') hideSettings();
+      if (event.key === 'Escape') settingsBackdrop.classList.remove('open');
+    });
+    document.getElementById('aboutButton').addEventListener('click', () => {
+      alert('CyterX Drive — a little world built by CyterVR.');
     });
   </script>
 </body>

@@ -41,6 +41,27 @@
     .close-button { width:36px; height:36px; border:1px solid rgba(130,205,255,.28); border-radius:6px; color:white; background:#14263a; font-size:20px; }
     .setting-label { display:block; margin-bottom:10px; color:#a9c1d8; font-size:12px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
     .device-select { width:100%; min-height:52px; padding:0 14px; border:1px solid rgba(130,205,255,.35); border-radius:6px; outline:none; color:#f5faff; background:#0b1928; font:inherit; }
+    .setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:22px; }
+    .setting-row .setting-label { margin:0; }
+    .switch { position:relative; width:52px; height:30px; flex:0 0 auto; }
+    .switch input { position:absolute; opacity:0; width:1px; height:1px; }
+    .switch-track { position:absolute; inset:0; border-radius:30px; background:#34475a; transition:.2s; cursor:pointer; }
+    .switch-track::before { content:""; position:absolute; width:22px; height:22px; left:4px; top:4px; border-radius:50%; background:#fff; transition:.2s; }
+    .switch input:checked + .switch-track { background:#168bdf; }
+    .switch input:checked + .switch-track::before { transform:translateX(22px); }
+    .switch input:focus-visible + .switch-track { outline:2px solid #8be0ff; outline-offset:3px; }
+    #mobileControls { position:absolute; inset:0; display:none; pointer-events:none; touch-action:none; }
+    #mobileControls.visible { display:block; }
+    .mobile-pad { position:absolute; left:22px; bottom:24px; width:156px; height:156px; pointer-events:auto; }
+    .mobile-key, #mobileJump { position:absolute; display:grid; place-items:center; border:1px solid rgba(255,255,255,.42); border-radius:14px; color:#fff; background:rgba(5,12,22,.58); font-size:22px; font-weight:800; user-select:none; -webkit-user-select:none; touch-action:none; }
+    .mobile-key { width:50px; height:50px; }
+    .mobile-key:active, #mobileJump:active { background:rgba(22,139,223,.85); }
+    #mobileForward { left:53px; top:0; }
+    #mobileLeft { left:0; top:53px; }
+    #mobileBack { left:53px; top:106px; }
+    #mobileRight { right:0; top:53px; }
+    #mobileJump { right:24px; bottom:35px; width:76px; height:76px; border-radius:50%; font-size:13px; letter-spacing:.08em; }
+    @media(max-width:600px) { #help { top:10px; left:10px; padding:8px 10px; font-size:10px; } #backButton { top:10px; right:10px; padding:9px 11px; font-size:11px; } #mobileJump { right:18px; bottom:24px; } #mobileControls .mobile-pad { left:14px; bottom:14px; transform:scale(.9); transform-origin:bottom left; } }
     @media(max-height:600px) { .menu-content{padding:20px} h1{margin-bottom:24px} .play{min-height:64px} .secondary{min-height:44px} }
   </style>
 </head>
@@ -62,6 +83,15 @@
       <div id="help"><strong>CONTROLS</strong><br>W A S D — Move<br>SPACE — Jump<br>MOUSE — Look around<br>ESC — Unlock mouse</div>
       <div id="lockMessage">Click to capture your mouse<br><b>WASD</b> to move · <b>SPACE</b> to jump</div>
       <button id="backButton">MAIN MENU</button>
+      <div id="mobileControls" aria-label="Mobile movement controls">
+        <div class="mobile-pad">
+          <button class="mobile-key" id="mobileForward" data-key="KeyW" aria-label="Move forward">▲</button>
+          <button class="mobile-key" id="mobileLeft" data-key="KeyA" aria-label="Move left">◀</button>
+          <button class="mobile-key" id="mobileBack" data-key="KeyS" aria-label="Move backward">▼</button>
+          <button class="mobile-key" id="mobileRight" data-key="KeyD" aria-label="Move right">▶</button>
+        </div>
+        <button id="mobileJump">JUMP</button>
+      </div>
     </div>
   </section>
 
@@ -70,6 +100,13 @@
       <div class="settings-heading"><h2 id="settingsTitle">Settings</h2><button class="close-button" id="closeSettings" aria-label="Close settings">×</button></div>
       <label class="setting-label" for="deviceSelect">Device</label>
       <select class="device-select" id="deviceSelect"><option value="mobile">Mobile</option><option value="pc" selected>PC</option></select>
+      <div class="setting-row">
+        <span class="setting-label" id="fullscreenLabel">Fullscreen</span>
+        <label class="switch" aria-labelledby="fullscreenLabel">
+          <input type="checkbox" id="fullscreenToggle">
+          <span class="switch-track"></span>
+        </label>
+      </div>
     </section>
   </div>
 
@@ -81,6 +118,10 @@
     const canvas = document.getElementById('gameCanvas');
     const lockMessage = document.getElementById('lockMessage');
     const settingsBackdrop = document.getElementById('settingsBackdrop');
+    const deviceSelect = document.getElementById('deviceSelect');
+    const mobileControls = document.getElementById('mobileControls');
+    const fullscreenToggle = document.getElementById('fullscreenToggle');
+    let selectedDevice = deviceSelect.value;
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -184,13 +225,21 @@
       menu.style.display = 'none';
       game.classList.add('active');
       updateCamera();
-      canvas.requestPointerLock?.();
+      if (selectedDevice === 'pc') canvas.requestPointerLock?.();
+      updateDeviceControls();
     }
     function leaveGame() {
       document.exitPointerLock?.();
       game.classList.remove('active');
       menu.style.display = 'grid';
       for (const key in keys) keys[key] = false;
+      mobileControls.classList.remove('visible');
+    }
+
+    function updateDeviceControls() {
+      const isMobile = selectedDevice === 'mobile';
+      mobileControls.classList.toggle('visible', isMobile && game.classList.contains('active'));
+      lockMessage.style.display = isMobile || document.pointerLockElement === canvas ? 'none' : 'block';
     }
 
     document.getElementById('playButton').addEventListener('click', enterGame);
@@ -203,10 +252,10 @@
       if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
     });
     document.addEventListener('pointerlockchange', () => {
-      lockMessage.style.display = document.pointerLockElement === canvas ? 'none' : 'block';
+      if (selectedDevice === 'pc') lockMessage.style.display = document.pointerLockElement === canvas ? 'none' : 'block';
     });
     document.addEventListener('mousemove', event => {
-      if (document.pointerLockElement !== canvas) return;
+      if (selectedDevice !== 'pc' || document.pointerLockElement !== canvas) return;
       yaw -= event.movementX * 0.0025;
       pitch += event.movementY * 0.002;
       pitch = Math.max(-0.65, Math.min(0.55, pitch));
@@ -225,6 +274,51 @@
       if (event.code === 'KeyM' && game.classList.contains('active')) leaveGame();
     });
     document.addEventListener('keyup', event => { keys[event.code] = false; });
+
+    // Mobile: hold the on-screen direction buttons to move, and drag the world to look.
+    mobileControls.querySelectorAll('[data-key]').forEach(button => {
+      const key = button.dataset.key;
+      const release = event => { event.preventDefault(); keys[key] = false; };
+      button.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        keys[key] = true;
+        button.setPointerCapture?.(event.pointerId);
+      });
+      button.addEventListener('pointerup', release);
+      button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', () => { keys[key] = false; });
+    });
+    const mobileJump = document.getElementById('mobileJump');
+    const jump = event => {
+      event.preventDefault();
+      if (grounded && game.classList.contains('active')) {
+        verticalVelocity = 9;
+        grounded = false;
+      }
+    };
+    mobileJump.addEventListener('pointerdown', jump);
+    canvas.addEventListener('pointerdown', event => {
+      if (selectedDevice !== 'mobile' || event.pointerType !== 'touch') return;
+      canvas.dataset.lookPointer = String(event.pointerId);
+      canvas.dataset.lookX = String(event.clientX);
+      canvas.dataset.lookY = String(event.clientY);
+      canvas.setPointerCapture?.(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (selectedDevice !== 'mobile' || canvas.dataset.lookPointer !== String(event.pointerId)) return;
+      const dx = event.clientX - Number(canvas.dataset.lookX || event.clientX);
+      const dy = event.clientY - Number(canvas.dataset.lookY || event.clientY);
+      yaw -= dx * 0.006;
+      pitch += dy * 0.005;
+      pitch = Math.max(-0.65, Math.min(0.55, pitch));
+      canvas.dataset.lookX = String(event.clientX);
+      canvas.dataset.lookY = String(event.clientY);
+    });
+    const stopTouchLook = event => {
+      if (canvas.dataset.lookPointer === String(event.pointerId)) delete canvas.dataset.lookPointer;
+    };
+    canvas.addEventListener('pointerup', stopTouchLook);
+    canvas.addEventListener('pointercancel', stopTouchLook);
     window.addEventListener('blur', () => { for (const key in keys) keys[key] = false; });
 
     function animate(now) {
@@ -269,6 +363,27 @@
     const settingsButton = document.getElementById('settingsButton');
     const closeSettings = document.getElementById('closeSettings');
     settingsButton.addEventListener('click', () => settingsBackdrop.classList.add('open'));
+    deviceSelect.addEventListener('change', () => {
+      selectedDevice = deviceSelect.value;
+      for (const key in keys) keys[key] = false;
+      if (selectedDevice === 'mobile') document.exitPointerLock?.();
+      updateDeviceControls();
+    });
+    fullscreenToggle.addEventListener('change', async () => {
+      try {
+        if (fullscreenToggle.checked) {
+          if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        } else if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
+      } catch (error) {
+        fullscreenToggle.checked = Boolean(document.fullscreenElement);
+        alert('Fullscreen could not be changed in this browser. Try allowing fullscreen for this page.');
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreenToggle.checked = Boolean(document.fullscreenElement);
+    });
     closeSettings.addEventListener('click', () => settingsBackdrop.classList.remove('open'));
     settingsBackdrop.addEventListener('click', event => {
       if (event.target === settingsBackdrop) settingsBackdrop.classList.remove('open');

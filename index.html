@@ -238,7 +238,12 @@
         if (move.lengthSq() > 0) {
           move.normalize().multiplyScalar(11 * dt);
           player.position.add(move);
-          player.rotation.y = Math.atan2(-move.x, -move.z);
+          const targetRotation = Math.atan2(-move.x, -move.z);
+          const angleDifference = Math.atan2(
+            Math.sin(targetRotation - player.rotation.y),
+            Math.cos(targetRotation - player.rotation.y)
+          );
+          player.rotation.y += angleDifference * (1 - Math.exp(-12 * dt));
         }
 
         verticalVelocity -= 24 * dt;

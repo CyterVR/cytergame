@@ -59,6 +59,8 @@
     #mobileJump:active { background:rgba(22,139,223,.85); }
     #mobileJump { pointer-events:auto; right:24px; bottom:35px; width:76px; height:76px; border-radius:50%; font-size:13px; letter-spacing:.08em; }
     #mobileSprint { position:absolute; pointer-events:auto; right:31.5px; bottom:119px; width:61px; height:61px; border-radius:50%; font-size:10px; letter-spacing:.03em; }
+    #mobileDrive { position:absolute; display:none; pointer-events:auto; left:50%; bottom:28px; transform:translateX(-50%); padding:14px 24px; border:1px solid rgba(255,255,255,.55); border-radius:30px; color:#fff; background:rgba(180,25,25,.9); font-weight:900; letter-spacing:.08em; box-shadow:0 5px 20px #0005; }
+    #mobileDrive.visible { display:block; }
     @media(max-width:600px) { #help { top:10px; left:10px; padding:8px 10px; font-size:10px; } #backButton { top:10px; right:10px; padding:9px 11px; font-size:11px; } #mobileJump { right:18px; bottom:24px; } #mobileSprint { right:25px; bottom:106px; width:61px; height:61px; font-size:10px; } #mobileControls .mobile-pad { left:14px; bottom:14px; transform:scale(.9); transform-origin:bottom left; } }
     @media(max-height:600px) { .menu-content{padding:20px} h1{margin-bottom:24px} .play{min-height:64px} .secondary{min-height:44px} }
   </style>
@@ -87,6 +89,7 @@
         </div>
         <button id="mobileSprint">SPRINT</button>
         <button id="mobileJump">JUMP</button>
+        <button id="mobileDrive">DRIVE</button>
       </div>
     </div>
   </section>
@@ -190,6 +193,31 @@
     scene.add(player);
     player.position.set(0, 0, 8);
 
+    // A simple red driveable car with a cabin, windows, and four wheels.
+    const car = new THREE.Group();
+    const carRed = new THREE.MeshStandardMaterial({ color: 0xd71920, metalness: 0.25, roughness: 0.42 });
+    const carDark = new THREE.MeshStandardMaterial({ color: 0x171b22, roughness: 0.8 });
+    const carGlass = new THREE.MeshStandardMaterial({ color: 0x7fc7e8, metalness: 0.15, roughness: 0.2 });
+    const carBody = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.75, 4.6), carRed);
+    carBody.position.y = 0.85; carBody.castShadow = true; car.add(carBody);
+    const carCabin = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.9, 2.15), carGlass);
+    carCabin.position.set(0, 1.65, -0.25); carCabin.castShadow = true; car.add(carCabin);
+    const carRoof = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.16, 2.2), carRed);
+    carRoof.position.set(0, 2.12, -0.25); car.add(carRoof);
+    const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.32, 16);
+    const wheels = [];
+    for (const x of [-1.28, 1.28]) for (const z of [-1.45, 1.45]) {
+      const wheel = new THREE.Mesh(wheelGeo, carDark);
+      wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.48, z);
+      wheel.castShadow = true; car.add(wheel); wheels.push(wheel);
+    }
+    car.position.set(7, 0, 5);
+    scene.add(car);
+
+    let inCar = false;
+    let carSpeed = 0;
+    let carSteer = 0;
+    const mobileDrive = document.getElementById('mobileDrive');
     const keys = {};
     let yaw = 0;
     let pitch = -0.18;
@@ -206,6 +234,13 @@
     window.addEventListener('resize', resize);
 
     function updateCamera() {
+      if (inCar) {
+        const target = new THREE.Vector3(car.position.x, car.position.y + 1.5, car.position.z);
+        const behind = new THREE.Vector3(Math.sin(car.rotation.y) * 8, 4.2, Math.cos(car.rotation.y) * 8);
+        camera.position.copy(target).add(behind);
+        camera.lookAt(target.x, target.y, target.z);
+        return;
+      }
       const target = new THREE.Vector3(player.position.x, player.position.y + 2.1, player.position.z);
       const distance = 8;
       const horizontal = Math.cos(pitch) * distance;
@@ -215,6 +250,28 @@
         target.z + Math.cos(yaw) * horizontal
       );
       camera.lookAt(target);
+    }
+
+    function toggleCar() {
+      if (!inCar) {
+        if (player.position.distanceTo(car.position) > 4.2) return;
+        inCar = true; carSpeed = 0; carSteer = 0;
+        player.visible = false;
+        player.position.set(car.position.x, 0, car.position.z);
+        mobileDrive.textContent = 'EXIT CAR';
+      } else {
+        inCar = false; carSpeed = 0; player.visible = true;
+        player.position.set(car.position.x + 2.5, 0, car.position.z);
+        mobileDrive.textContent = 'DRIVE';
+      }
+      updateCamera();
+      updateControlsInfo();
+      updateDriveButton();
+    }
+    function updateDriveButton() {
+      const close = player.position.distanceTo(car.position) <= 4.2;
+      mobileDrive.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && (close || inCar));
+      mobileDrive.textContent = inCar ? 'EXIT CAR' : 'DRIVE';
     }
 
     function enterGame() {
@@ -237,9 +294,9 @@
     function updateControlsInfo() {
       const help = document.getElementById('help');
       if (selectedDevice === 'mobile') {
-        help.innerHTML = '<strong>CONTROLS — MOBILE</strong><br>JOYSTICK — Move / Speed<br>JUMP BUTTON — Jump<br>SPRINT BUTTON — Sprint<br>SWIPE SCREEN — Look around';
+        help.innerHTML = inCar ? '<strong>CONTROLS — MOBILE</strong><br>JOYSTICK UP — Accelerate<br>JOYSTICK DOWN — Reverse / Brake<br>JOYSTICK LEFT / RIGHT — Steer<br>DRIVE BUTTON — Exit car' : '<strong>CONTROLS — MOBILE</strong><br>JOYSTICK — Move / Speed<br>JUMP BUTTON — Jump<br>SPRINT BUTTON — Sprint<br>SWIPE SCREEN — Look around<br>DRIVE BUTTON — Enter car';
       } else {
-        help.innerHTML = '<strong>CONTROLS — PC</strong><br>W A S D — Move<br>SPACE — Jump<br>SHIFT — Sprint<br>MOUSE — Look around<br>ESC — Unlock mouse';
+        help.innerHTML = inCar ? '<strong>CONTROLS — PC</strong><br>W — Accelerate<br>S — Brake / Reverse<br>A / D — Steer<br>F — Exit car' : '<strong>CONTROLS — PC</strong><br>W A S D — Move<br>SPACE — Jump<br>SHIFT — Sprint<br>F — Enter car<br>MOUSE — Look around<br>ESC — Unlock mouse';
       }
     }
 
@@ -279,6 +336,7 @@
       if (event.code === 'Escape') {
         for (const key in keys) keys[key] = false;
       }
+      if (event.code === 'KeyF' && game.classList.contains('active') && selectedDevice === 'pc') toggleCar();
       if (event.code === 'KeyM' && game.classList.contains('active')) leaveGame();
     });
     document.addEventListener('keyup', event => { keys[event.code] = false; });
@@ -328,6 +386,7 @@
       }
     };
     mobileJump.addEventListener('pointerdown', jump);
+    mobileDrive.addEventListener('pointerdown', event => { event.preventDefault(); toggleCar(); });
     const mobileSprint = document.getElementById('mobileSprint');
     mobileSprint.addEventListener('pointerdown', event => {
       event.preventDefault();
@@ -372,6 +431,27 @@
       lastTime = now;
 
       if (game.classList.contains('active')) {
+        updateDriveButton();
+        if (inCar) {
+          const throttle = selectedDevice === 'mobile' ? -joystickY : ((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0));
+          const steering = selectedDevice === 'mobile' ? joystickX : ((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0));
+          if (throttle > 0.08) carSpeed = Math.min(24, carSpeed + 18 * throttle * dt);
+          else if (throttle < -0.08) {
+            if (carSpeed > 0.5) carSpeed = Math.max(0, carSpeed - 27 * -throttle * dt);
+            else carSpeed = Math.max(-10, carSpeed - 12 * -throttle * dt);
+          } else {
+            carSpeed *= Math.exp(-1.8 * dt);
+            if (Math.abs(carSpeed) < 0.04) carSpeed = 0;
+          }
+          carSteer += (steering - carSteer) * Math.min(1, dt * 7);
+          if (Math.abs(carSpeed) > 0.15) car.rotation.y += carSteer * Math.sign(carSpeed) * 1.65 * dt * Math.min(1, Math.abs(carSpeed) / 4);
+          car.position.x -= Math.sin(car.rotation.y) * carSpeed * dt;
+          car.position.z -= Math.cos(car.rotation.y) * carSpeed * dt;
+          car.position.x = THREE.MathUtils.clamp(car.position.x, -77, 77);
+          car.position.z = THREE.MathUtils.clamp(car.position.z, -77, 77);
+          for (const wheel of wheels) wheel.rotation.x += carSpeed * dt / 0.48;
+          updateCamera();
+        } else {
         const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
         const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
         const move = new THREE.Vector3();
@@ -405,6 +485,7 @@
         player.position.x = THREE.MathUtils.clamp(player.position.x, -78, 78);
         player.position.z = THREE.MathUtils.clamp(player.position.z, -78, 78);
         updateCamera();
+        }
       }
       renderer.render(scene, camera);
     }

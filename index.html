@@ -310,10 +310,13 @@
         mobileDrive.textContent = 'EXIT CAR';
       } else {
         inCar = false; carSpeed = 0; player.visible = true;
-        const exitOffset = new THREE.Vector3(3.1, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), car.rotation.y);
+        const exitOffset = new THREE.Vector3(5.2, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), car.rotation.y);
         player.position.set(car.position.x + exitOffset.x, 0, car.position.z + exitOffset.z);
         mobileDrive.textContent = 'DRIVE';
       }
+      for (const key of Object.keys(carTouch)) carTouch[key] = false;
+      for (const key in keys) keys[key] = false;
+      resetJoystick();
       updateCamera();
       updateControlsInfo();
       updateDriveButton();
@@ -499,7 +502,7 @@
             ? ((carTouch.forward ? 1 : 0) - (carTouch.backward ? 1 : 0))
             : ((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0));
           const steering = selectedDevice === 'mobile'
-            ? ((carTouch.right ? 1 : 0) - (carTouch.left ? 1 : 0))
+            ? ((carTouch.left ? 1 : 0) - (carTouch.right ? 1 : 0))
             : ((keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0));
           if (throttle > 0.08) carSpeed = Math.min(24, carSpeed + 18 * throttle * dt);
           else if (throttle < -0.08) {
@@ -552,10 +555,13 @@
         }
         player.position.x = THREE.MathUtils.clamp(player.position.x, -78, 78);
         player.position.z = THREE.MathUtils.clamp(player.position.z, -78, 78);
-        if (playerIntersectsCar()) {
-          player.position.copy(previousPlayerPosition);
-          verticalVelocity = 0;
-        }
+        // Resolve collision per axis so the player slides along the car instead of freezing.
+        const attemptedX = player.position.x;
+        const attemptedZ = player.position.z;
+        player.position.x = attemptedX;
+        if (playerIntersectsCar()) player.position.x = previousPlayerPosition.x;
+        player.position.z = attemptedZ;
+        if (playerIntersectsCar()) player.position.z = previousPlayerPosition.z;
         updateCamera();
         }
       }

@@ -63,6 +63,7 @@
     #mobileDrive.visible { display:block; }
     .car-mobile-controls { position:absolute; inset:0; display:none; pointer-events:none; }
     .car-mobile-controls.visible { display:block; }
+    #mobileControls.driving .mobile-pad, #mobileControls.driving #mobileJump, #mobileControls.driving #mobileSprint { display:none !important; }
     .car-control-group { position:absolute; bottom:24px; display:flex; gap:12px; pointer-events:auto; }
     .car-control-group.left { left:18px; }
     .car-control-group.right { right:18px; flex-direction:column; }
@@ -282,8 +283,17 @@
       camera.lookAt(target);
     }
 
+    function updateCarHitbox() { carHitbox.setFromObject(car); }
+    function playerIntersectsCar() {
+      updateCarHitbox();
+      const playerBox = new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z),
+        new THREE.Vector3(1.7, 2.8, 1.15)
+      );
+      return playerBox.intersectsBox(carHitbox);
+    }
     function isPlayerTouchingCar() {
-      carHitbox.setFromObject(car);
+      updateCarHitbox();
       const closest = new THREE.Vector3(
         THREE.MathUtils.clamp(player.position.x, carHitbox.min.x, carHitbox.max.x),
         THREE.MathUtils.clamp(player.position.y + 1.4, carHitbox.min.y, carHitbox.max.y),
@@ -300,7 +310,8 @@
         mobileDrive.textContent = 'EXIT CAR';
       } else {
         inCar = false; carSpeed = 0; player.visible = true;
-        player.position.set(car.position.x + 2.5, 0, car.position.z);
+        const exitOffset = new THREE.Vector3(3.1, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), car.rotation.y);
+        player.position.set(car.position.x + exitOffset.x, 0, car.position.z + exitOffset.z);
         mobileDrive.textContent = 'DRIVE';
       }
       updateCamera();
@@ -312,6 +323,7 @@
       mobileDrive.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && (touching || inCar));
       mobileDrive.textContent = inCar ? 'EXIT CAR' : 'DRIVE';
       carMobileControls.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && inCar);
+      mobileControls.classList.toggle('driving', inCar);
     }
 
     function enterGame() {
@@ -507,6 +519,7 @@
           for (const wheelPivot of frontWheelPivots) wheelPivot.rotation.y = carSteer * 0.48;
           updateCamera();
         } else {
+        const previousPlayerPosition = player.position.clone();
         const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
         const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
         const move = new THREE.Vector3();
@@ -539,6 +552,10 @@
         }
         player.position.x = THREE.MathUtils.clamp(player.position.x, -78, 78);
         player.position.z = THREE.MathUtils.clamp(player.position.z, -78, 78);
+        if (playerIntersectsCar()) {
+          player.position.copy(previousPlayerPosition);
+          verticalVelocity = 0;
+        }
         updateCamera();
         }
       }

@@ -61,6 +61,15 @@
     #mobileSprint { position:absolute; pointer-events:auto; right:31.5px; bottom:119px; width:61px; height:61px; border-radius:50%; font-size:10px; letter-spacing:.03em; }
     #mobileDrive { position:absolute; display:none; pointer-events:auto; left:50%; bottom:28px; transform:translateX(-50%); padding:14px 24px; border:1px solid rgba(255,255,255,.55); border-radius:30px; color:#fff; background:rgba(180,25,25,.9); font-weight:900; letter-spacing:.08em; box-shadow:0 5px 20px #0005; }
     #mobileDrive.visible { display:block; }
+    .car-mobile-controls { position:absolute; inset:0; display:none; pointer-events:none; }
+    .car-mobile-controls.visible { display:block; }
+    .car-control-group { position:absolute; bottom:24px; display:flex; gap:12px; pointer-events:auto; }
+    .car-control-group.left { left:18px; }
+    .car-control-group.right { right:18px; flex-direction:column; }
+    .car-control-btn { width:66px; height:66px; border:1px solid #ffffff99; border-radius:50%; color:#fff; background:#102b42cc; font-size:13px; font-weight:900; touch-action:none; user-select:none; }
+    .car-control-btn:active { background:#168bdf; }
+    #mobileDrive { z-index:2; }
+    .car-mobile-controls { z-index:2; }
     @media(max-width:600px) { #help { top:10px; left:10px; padding:8px 10px; font-size:10px; } #backButton { top:10px; right:10px; padding:9px 11px; font-size:11px; } #mobileJump { right:18px; bottom:24px; } #mobileSprint { right:25px; bottom:106px; width:61px; height:61px; font-size:10px; } #mobileControls .mobile-pad { left:14px; bottom:14px; transform:scale(.9); transform-origin:bottom left; } }
     @media(max-height:600px) { .menu-content{padding:20px} h1{margin-bottom:24px} .play{min-height:64px} .secondary{min-height:44px} }
   </style>
@@ -90,6 +99,16 @@
         <button id="mobileSprint">SPRINT</button>
         <button id="mobileJump">JUMP</button>
         <button id="mobileDrive">DRIVE</button>
+        <div class="car-mobile-controls" id="carMobileControls">
+          <div class="car-control-group left">
+            <button class="car-control-btn" data-car-key="left">LEFT</button>
+            <button class="car-control-btn" data-car-key="right">RIGHT</button>
+          </div>
+          <div class="car-control-group right">
+            <button class="car-control-btn" data-car-key="forward">FORWARD</button>
+            <button class="car-control-btn" data-car-key="backward">BACK</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -225,6 +244,9 @@
     let inCar = false;
     let carSpeed = 0;
     let carSteer = 0;
+    const carHitbox = new THREE.Box3();
+    const carMobileControls = document.getElementById('carMobileControls');
+    const carTouch = { left:false, right:false, forward:false, backward:false };
     const mobileDrive = document.getElementById('mobileDrive');
     const keys = {};
     let yaw = 0;
@@ -260,9 +282,18 @@
       camera.lookAt(target);
     }
 
+    function isPlayerTouchingCar() {
+      carHitbox.setFromObject(car);
+      const closest = new THREE.Vector3(
+        THREE.MathUtils.clamp(player.position.x, carHitbox.min.x, carHitbox.max.x),
+        THREE.MathUtils.clamp(player.position.y + 1.4, carHitbox.min.y, carHitbox.max.y),
+        THREE.MathUtils.clamp(player.position.z, carHitbox.min.z, carHitbox.max.z)
+      );
+      return closest.distanceTo(new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z)) < 1.35;
+    }
     function toggleCar() {
       if (!inCar) {
-        if (player.position.distanceTo(car.position) > 4.2) return;
+        if (!isPlayerTouchingCar()) return;
         inCar = true; carSpeed = 0; carSteer = 0;
         player.visible = false;
         player.position.set(car.position.x, 0, car.position.z);
@@ -277,9 +308,10 @@
       updateDriveButton();
     }
     function updateDriveButton() {
-      const close = player.position.distanceTo(car.position) <= 4.2;
-      mobileDrive.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && (close || inCar));
+      const touching = isPlayerTouchingCar();
+      mobileDrive.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && (touching || inCar));
       mobileDrive.textContent = inCar ? 'EXIT CAR' : 'DRIVE';
+      carMobileControls.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && inCar);
     }
 
     function enterGame() {
@@ -395,6 +427,15 @@
     };
     mobileJump.addEventListener('pointerdown', jump);
     mobileDrive.addEventListener('pointerdown', event => { event.preventDefault(); toggleCar(); });
+    document.querySelectorAll('[data-car-key]').forEach(button => {
+      const key = button.dataset.carKey;
+      const down = event => { event.preventDefault(); carTouch[key] = true; button.setPointerCapture(event.pointerId); };
+      const up = () => { carTouch[key] = false; };
+      button.addEventListener('pointerdown', down);
+      button.addEventListener('pointerup', up);
+      button.addEventListener('pointercancel', up);
+      button.addEventListener('lostpointercapture', up);
+    });
     const mobileSprint = document.getElementById('mobileSprint');
     mobileSprint.addEventListener('pointerdown', event => {
       event.preventDefault();
@@ -430,6 +471,7 @@
     window.addEventListener('blur', () => {
       for (const key in keys) keys[key] = false;
       mobileSprintHeld = false;
+      for (const key of Object.keys(carTouch)) carTouch[key] = false;
       resetJoystick();
     });
 
@@ -441,8 +483,12 @@
       if (game.classList.contains('active')) {
         updateDriveButton();
         if (inCar) {
-          const throttle = selectedDevice === 'mobile' ? -joystickY : ((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0));
-          const steering = selectedDevice === 'mobile' ? -joystickX : ((keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0));
+          const throttle = selectedDevice === 'mobile'
+            ? ((carTouch.forward ? 1 : 0) - (carTouch.backward ? 1 : 0))
+            : ((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0));
+          const steering = selectedDevice === 'mobile'
+            ? ((carTouch.right ? 1 : 0) - (carTouch.left ? 1 : 0))
+            : ((keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0));
           if (throttle > 0.08) carSpeed = Math.min(24, carSpeed + 18 * throttle * dt);
           else if (throttle < -0.08) {
             if (carSpeed > 0.5) carSpeed = Math.max(0, carSpeed - 27 * -throttle * dt);

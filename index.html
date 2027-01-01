@@ -206,11 +206,19 @@
     carRoof.position.set(0, 2.12, -0.25); car.add(carRoof);
     const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.32, 16);
     const wheels = [];
+    const frontWheelPivots = [];
     for (const x of [-1.28, 1.28]) for (const z of [-1.45, 1.45]) {
+      const wheelPivot = new THREE.Group();
+      wheelPivot.position.set(x, 0.48, z);
       const wheel = new THREE.Mesh(wheelGeo, carDark);
-      wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.48, z);
-      wheel.castShadow = true; car.add(wheel); wheels.push(wheel);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.castShadow = true;
+      wheelPivot.add(wheel);
+      car.add(wheelPivot);
+      wheels.push(wheel);
+      if (z < 0) frontWheelPivots.push(wheelPivot);
     }
+    car.scale.setScalar(1.35);
     car.position.set(7, 0, 5);
     scene.add(car);
 
@@ -434,7 +442,7 @@
         updateDriveButton();
         if (inCar) {
           const throttle = selectedDevice === 'mobile' ? -joystickY : ((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0));
-          const steering = selectedDevice === 'mobile' ? joystickX : ((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0));
+          const steering = selectedDevice === 'mobile' ? -joystickX : ((keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0));
           if (throttle > 0.08) carSpeed = Math.min(24, carSpeed + 18 * throttle * dt);
           else if (throttle < -0.08) {
             if (carSpeed > 0.5) carSpeed = Math.max(0, carSpeed - 27 * -throttle * dt);
@@ -450,6 +458,7 @@
           car.position.x = THREE.MathUtils.clamp(car.position.x, -77, 77);
           car.position.z = THREE.MathUtils.clamp(car.position.z, -77, 77);
           for (const wheel of wheels) wheel.rotation.x += carSpeed * dt / 0.48;
+          for (const wheelPivot of frontWheelPivots) wheelPivot.rotation.y = carSteer * 0.48;
           updateCamera();
         } else {
         const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));

@@ -283,23 +283,34 @@
       camera.lookAt(target);
     }
 
-    function updateCarHitbox() { carHitbox.setFromObject(car); }
-    function playerIntersectsCar() {
-      updateCarHitbox();
-      const playerBox = new THREE.Box3().setFromCenterAndSize(
-        new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z),
-        new THREE.Vector3(1.7, 2.8, 1.15)
+    // Collision volumes are evaluated in the car's local space, so the car hitbox
+    // rotates and scales together with the visible car. The player uses a vertical cylinder.
+    const playerHitbox = { radius: 0.72, height: 2.8 };
+    function playerCylinderTouchesCar(margin = 0) {
+      car.updateMatrixWorld(true);
+      const playerCenterWorld = new THREE.Vector3(
+        player.position.x, player.position.y + playerHitbox.height / 2, player.position.z
       );
-      return playerBox.intersectsBox(carHitbox);
+      const center = car.worldToLocal(playerCenterWorld);
+      const scale = car.scale.x;
+      const radius = (playerHitbox.radius + margin) / scale;
+      const halfHeight = playerHitbox.height / (2 * scale);
+      const carMinY = 0;
+      const carMaxY = 2.2;
+      if (center.y + halfHeight < carMinY || center.y - halfHeight > carMaxY) return false;
+      const halfWidth = 1.45;
+      const halfLength = 2.3;
+      const closestX = THREE.MathUtils.clamp(center.x, -halfWidth, halfWidth);
+      const closestZ = THREE.MathUtils.clamp(center.z, -halfLength, halfLength);
+      const dx = center.x - closestX;
+      const dz = center.z - closestZ;
+      return dx * dx + dz * dz <= radius * radius;
+    }
+    function playerIntersectsCar() {
+      return playerCylinderTouchesCar();
     }
     function isPlayerTouchingCar() {
-      updateCarHitbox();
-      const closest = new THREE.Vector3(
-        THREE.MathUtils.clamp(player.position.x, carHitbox.min.x, carHitbox.max.x),
-        THREE.MathUtils.clamp(player.position.y + 1.4, carHitbox.min.y, carHitbox.max.y),
-        THREE.MathUtils.clamp(player.position.z, carHitbox.min.z, carHitbox.max.z)
-      );
-      return closest.distanceTo(new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z)) < 1.35;
+      return playerCylinderTouchesCar(1.35);
     }
     function toggleCar() {
       if (!inCar) {

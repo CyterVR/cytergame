@@ -61,6 +61,8 @@
     #mobileSprint { position:absolute; pointer-events:auto; right:31.5px; bottom:119px; width:61px; height:61px; border-radius:50%; font-size:10px; letter-spacing:.03em; }
     #mobileDrive { position:absolute; display:none; pointer-events:auto; left:50%; bottom:28px; transform:translateX(-50%); padding:14px 24px; border:1px solid rgba(255,255,255,.55); border-radius:30px; color:#fff; background:rgba(180,25,25,.9); font-weight:900; letter-spacing:.08em; box-shadow:0 5px 20px #0005; }
     #mobileDrive.visible { display:block; }
+    #pcDrivePrompt { position:absolute; left:50%; bottom:42px; transform:translateX(-50%); display:none; padding:13px 22px; border:1px solid rgba(255,255,255,.55); border-radius:9px; color:#fff; background:rgba(5,12,22,.82); font-size:15px; font-weight:900; letter-spacing:.1em; box-shadow:0 5px 20px #0005; white-space:nowrap; }
+    #pcDrivePrompt.visible { display:block; }
     .car-mobile-controls { position:absolute; inset:0; display:none; pointer-events:none; }
     .car-mobile-controls.visible { display:block; }
     #mobileControls.driving .mobile-pad, #mobileControls.driving #mobileJump, #mobileControls.driving #mobileSprint { display:none !important; }
@@ -93,6 +95,7 @@
       <div id="help"><strong>CONTROLS</strong><br>W A S D — Move<br>SPACE — Jump<br>MOUSE — Look around<br>ESC — Unlock mouse</div>
       <div id="lockMessage">Click to capture your mouse<br><b>WASD</b> to move · <b>SPACE</b> to jump</div>
       <button id="backButton">MAIN MENU</button>
+      <div id="pcDrivePrompt">PRESS F TO DRIVE</div>
       <div id="mobileControls" aria-label="Mobile movement controls">
         <div class="mobile-pad" id="mobileJoystick" aria-label="Movement joystick">
           <div id="joystickKnob"></div>
@@ -336,6 +339,9 @@
       const touching = isPlayerTouchingCar();
       mobileDrive.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && (touching || inCar));
       mobileDrive.textContent = inCar ? 'EXIT CAR' : 'DRIVE';
+      const pcDrivePrompt = document.getElementById('pcDrivePrompt');
+      pcDrivePrompt.classList.toggle('visible', selectedDevice === 'pc' && game.classList.contains('active') && (touching || inCar));
+      pcDrivePrompt.textContent = inCar ? 'PRESS F TO EXIT' : 'PRESS F TO DRIVE';
       carMobileControls.classList.toggle('visible', selectedDevice === 'mobile' && game.classList.contains('active') && inCar);
       mobileControls.classList.toggle('driving', inCar);
     }

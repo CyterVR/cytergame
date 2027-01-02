@@ -586,7 +586,7 @@
 
           // Sample the surface under each wheel to calculate independent suspension travel.
           const wheelGround = [];
-          const wheelLocalPositions = [[-1.28, 1.45], [1.28, 1.45], [-1.28, -1.45], [1.28, -1.45]];
+          const wheelLocalPositions = [[-1.28, -1.45], [-1.28, 1.45], [1.28, -1.45], [1.28, 1.45]];
           for (let i = 0; i < wheelLocalPositions.length; i++) {
             const [wx, wz] = wheelLocalPositions[i];
             const origin = car.localToWorld(new THREE.Vector3(wx, 5, wz));
@@ -598,10 +598,10 @@
           const validGround = wheelGround.filter(y => y !== null);
           if (validGround.length) {
             const averageGround = validGround.reduce((sum, y) => sum + y, 0) / validGround.length;
-            const frontGround = [wheelGround[0], wheelGround[1]].filter(y => y !== null);
-            const rearGround = [wheelGround[2], wheelGround[3]].filter(y => y !== null);
-            const leftGround = [wheelGround[0], wheelGround[2]].filter(y => y !== null);
-            const rightGround = [wheelGround[1], wheelGround[3]].filter(y => y !== null);
+            const frontGround = [wheelGround[0], wheelGround[2]].filter(y => y !== null);
+            const rearGround = [wheelGround[1], wheelGround[3]].filter(y => y !== null);
+            const leftGround = [wheelGround[0], wheelGround[1]].filter(y => y !== null);
+            const rightGround = [wheelGround[2], wheelGround[3]].filter(y => y !== null);
             const mean = values => values.length ? values.reduce((a,b) => a+b,0) / values.length : averageGround;
             const targetPitch = Math.atan2(mean(frontGround) - mean(rearGround), 2.9 * car.scale.x);
             const targetRoll = Math.atan2(mean(rightGround) - mean(leftGround), 2.56 * car.scale.x);

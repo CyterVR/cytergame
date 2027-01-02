@@ -612,7 +612,7 @@
             const leftGround = [wheelGround[0], wheelGround[1]].filter(y => y !== null);
             const rightGround = [wheelGround[2], wheelGround[3]].filter(y => y !== null);
             const mean = values => values.length ? values.reduce((a,b) => a+b,0) / values.length : averageGround;
-            const targetPitch = Math.atan2(mean(rearGround) - mean(frontGround), 2.9 * car.scale.x);
+            const targetPitch = Math.atan2(mean(frontGround) - mean(rearGround), 2.9 * car.scale.x);
             const targetRoll = Math.atan2(mean(rightGround) - mean(leftGround), 2.56 * car.scale.x);
 
             // Follow slopes on X/Z while keeping the suspension springy instead of rigid.
@@ -697,8 +697,18 @@
 
         verticalVelocity -= 24 * dt;
         player.position.y += verticalVelocity * dt;
-        if (player.position.y <= 0) {
-          player.position.y = 0;
+        // Ramp collision surface: cast down from above the player so the ramp's
+        // rotated top face acts as a real walkable hitbox, just like the road/baseplate.
+        const playerGroundRay = new THREE.Raycaster(
+          new THREE.Vector3(player.position.x, player.position.y + 12, player.position.z),
+          new THREE.Vector3(0, -1, 0)
+        );
+        playerGroundRay.far = 30;
+        const playerGroundHits = playerGroundRay.intersectObjects(groundSurfaces, false);
+        const playerGround = playerGroundHits.find(hit => hit.object === ramp || hit.object === road || hit.object === plate);
+        const groundY = playerGround ? playerGround.point.y : 0;
+        if (player.position.y <= groundY) {
+          player.position.y = groundY;
           verticalVelocity = 0;
           grounded = true;
         }

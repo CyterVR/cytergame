@@ -589,11 +589,17 @@
           const wheelLocalPositions = [[-1.28, -1.45], [-1.28, 1.45], [1.28, -1.45], [1.28, 1.45]];
           for (let i = 0; i < wheelLocalPositions.length; i++) {
             const [wx, wz] = wheelLocalPositions[i];
+            const wheelWorld = car.localToWorld(new THREE.Vector3(wx, 0.48, wz));
             const origin = car.localToWorld(new THREE.Vector3(wx, 5, wz));
             groundRaycaster.set(origin, new THREE.Vector3(0, -1, 0));
             groundRaycaster.far = 20;
             const hits = groundRaycaster.intersectObjects(groundSurfaces, false);
-            wheelGround.push(hits.length ? hits[0].point.y : null);
+            // Ignore surfaces far above the wheel: this prevents the ramp's top
+            // from lifting the car when it is travelling underneath the ramp.
+            const validHit = hits.find(hit =>
+              Math.abs(hit.point.y - (wheelWorld.y - 0.48 * car.scale.x)) < 1.15
+            );
+            wheelGround.push(validHit ? validHit.point.y : null);
           }
           const validGround = wheelGround.filter(y => y !== null);
           if (validGround.length) {
@@ -603,7 +609,7 @@
             const leftGround = [wheelGround[0], wheelGround[1]].filter(y => y !== null);
             const rightGround = [wheelGround[2], wheelGround[3]].filter(y => y !== null);
             const mean = values => values.length ? values.reduce((a,b) => a+b,0) / values.length : averageGround;
-            const targetPitch = Math.atan2(mean(frontGround) - mean(rearGround), 2.9 * car.scale.x);
+            const targetPitch = Math.atan2(mean(rearGround) - mean(frontGround), 2.9 * car.scale.x);
             const targetRoll = Math.atan2(mean(rightGround) - mean(leftGround), 2.56 * car.scale.x);
 
             // Follow slopes on X/Z while keeping the suspension springy instead of rigid.

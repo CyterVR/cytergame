@@ -197,6 +197,39 @@
     studs.receiveShadow = true;
     scene.add(studs);
 
+    // Wide asphalt road running across the baseplate, with shoulders and lane markings.
+    const roadCenterX = 7;
+    const road = new THREE.Mesh(
+      new THREE.BoxGeometry(14, 0.14, 160),
+      new THREE.MeshStandardMaterial({ color: 0x292e35, roughness: 1 })
+    );
+    road.position.set(roadCenterX, 0.07, 0);
+    road.receiveShadow = true;
+    scene.add(road);
+
+    const shoulderMaterial = new THREE.MeshStandardMaterial({ color: 0x777b7e, roughness: 1 });
+    for (const side of [-1, 1]) {
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 160), shoulderMaterial);
+      shoulder.position.set(roadCenterX + side * 6.85, 0.158, 0);
+      shoulder.receiveShadow = true;
+      scene.add(shoulder);
+    }
+
+    const lanePaint = new THREE.MeshStandardMaterial({ color: 0xf4e8b5, roughness: 1 });
+    const centerLine = new THREE.BoxGeometry(0.2, 0.035, 4.2);
+    for (let z = -74; z <= 74; z += 11) {
+      const dash = new THREE.Mesh(centerLine, lanePaint);
+      dash.position.set(roadCenterX, 0.16, z);
+      scene.add(dash);
+    }
+
+    const edgePaint = new THREE.MeshStandardMaterial({ color: 0xf2f2ed, roughness: 1 });
+    for (const side of [-1, 1]) {
+      const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.035, 160), edgePaint);
+      edgeLine.position.set(roadCenterX + side * 6.25, 0.16, 0);
+      scene.add(edgeLine);
+    }
+
     // Simple block character.
     const player = new THREE.Group();
     const body = new THREE.Mesh(

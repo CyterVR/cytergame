@@ -230,6 +230,19 @@
       scene.add(edgeLine);
     }
 
+    // A sloped test ramp: its upper surface is included in the car's wheel-ground raycasts.
+    const ramp = new THREE.Mesh(
+      new THREE.BoxGeometry(14, 0.8, 24),
+      new THREE.MeshStandardMaterial({ color: 0x555d68, roughness: 0.95 })
+    );
+    ramp.position.set(roadCenterX, 3.05, -35);
+    ramp.rotation.x = 0.22;
+    ramp.receiveShadow = true;
+    ramp.castShadow = true;
+    scene.add(ramp);
+    const groundSurfaces = [plate, road, ramp];
+    const groundRaycaster = new THREE.Raycaster();
+
     // Simple block character.
     const player = new THREE.Group();
     const body = new THREE.Mesh(
@@ -281,6 +294,8 @@
     let inCar = false;
     let carSpeed = 0;
     let carSteer = 0;
+    let carVerticalVelocity = 0;
+    const suspensionOffsets = [0, 0, 0, 0];
     const carHitbox = new THREE.Box3();
     const carMobileControls = document.getElementById('carMobileControls');
     const carTouch = { left:false, right:false, forward:false, backward:false };
@@ -351,7 +366,7 @@
     function toggleCar() {
       if (!inCar) {
         if (!isPlayerTouchingCar()) return;
-        inCar = true; carSpeed = 0; carSteer = 0;
+        inCar = true; carSpeed = 0; carSteer = 0; carVerticalVelocity = 0;
         player.visible = false;
         player.position.set(car.position.x, 0, car.position.z);
         mobileDrive.textContent = 'EXIT CAR';
@@ -568,8 +583,64 @@
           car.position.z -= Math.cos(car.rotation.y) * carSpeed * dt;
           car.position.x = THREE.MathUtils.clamp(car.position.x, -157, 157);
           car.position.z = THREE.MathUtils.clamp(car.position.z, -157, 157);
+
+          // Sample the surface under each wheel to calculate independent suspension travel.
+          const wheelGround = [];
+          const wheelLocalPositions = [[-1.28, 1.45], [1.28, 1.45], [-1.28, -1.45], [1.28, -1.45]];
+          for (let i = 0; i < wheelLocalPositions.length; i++) {
+            const [wx, wz] = wheelLocalPositions[i];
+            const origin = car.localToWorld(new THREE.Vector3(wx, 5, wz));
+            groundRaycaster.set(origin, new THREE.Vector3(0, -1, 0));
+            groundRaycaster.far = 20;
+            const hits = groundRaycaster.intersectObjects(groundSurfaces, false);
+            wheelGround.push(hits.length ? hits[0].point.y : null);
+          }
+          const validGround = wheelGround.filter(y => y !== null);
+          if (validGround.length) {
+            const averageGround = validGround.reduce((sum, y) => sum + y, 0) / validGround.length;
+            const frontGround = [wheelGround[0], wheelGround[1]].filter(y => y !== null);
+            const rearGround = [wheelGround[2], wheelGround[3]].filter(y => y !== null);
+            const leftGround = [wheelGround[0], wheelGround[2]].filter(y => y !== null);
+            const rightGround = [wheelGround[1], wheelGround[3]].filter(y => y !== null);
+            const mean = values => values.length ? values.reduce((a,b) => a+b,0) / values.length : averageGround;
+            const targetPitch = Math.atan2(mean(frontGround) - mean(rearGround), 2.9 * car.scale.x);
+            const targetRoll = Math.atan2(mean(rightGround) - mean(leftGround), 2.56 * car.scale.x);
+
+            // Follow slopes on X/Z while keeping the suspension springy instead of rigid.
+            const heightBlend = 1 - Math.exp(-dt * 9);
+            car.position.y += (averageGround - car.position.y) * heightBlend;
+            const tiltBlend = 1 - Math.exp(-dt * 5.5);
+            car.rotation.x += (targetPitch - car.rotation.x) * tiltBlend;
+            car.rotation.z += (targetRoll - car.rotation.z) * tiltBlend;
+
+            for (let i = 0; i < wheels.length; i++) {
+              const pivot = wheels[i].parent;
+              const groundY = wheelGround[i];
+              if (groundY !== null) {
+                const wheelWorld = car.localToWorld(new THREE.Vector3(pivot.position.x, pivot.position.y, pivot.position.z));
+                const expectedBottom = wheelWorld.y - 0.48 * car.scale.x;
+                const travel = THREE.MathUtils.clamp((groundY - expectedBottom) / car.scale.x, -0.2, 0.2);
+                suspensionOffsets[i] += (travel - suspensionOffsets[i]) * Math.min(1, dt * 13);
+                pivot.position.y = 0.48 + suspensionOffsets[i];
+              }
+            }
+            carVerticalVelocity = 0;
+          } else {
+            // Keep gravity active if the car leaves the sampled surfaces.
+            carVerticalVelocity -= 22 * dt;
+            car.position.y += carVerticalVelocity * dt;
+            car.rotation.x += carSteer * carSpeed * 0.002 * dt;
+          }
           for (const wheel of wheels) wheel.rotation.x += carSpeed * dt / 0.48;
           for (const wheelPivot of frontWheelPivots) wheelPivot.rotation.y = carSteer * 0.48;
+
+          // If the chassis ends up inverted, smoothly roll it back onto its wheels.
+          car.updateMatrixWorld(true);
+          const carUp = new THREE.Vector3(0, 1, 0).applyQuaternion(car.quaternion);
+          if (carUp.y < -0.15) {
+            car.rotation.x *= Math.exp(-dt * 1.8);
+            car.rotation.z *= Math.exp(-dt * 1.8);
+          }
           updateCamera();
         } else {
         const previousPlayerPosition = player.position.clone();

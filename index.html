@@ -154,40 +154,40 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87bce5);
-    scene.fog = new THREE.Fog(0x87bce5, 65, 180);
+    scene.fog = new THREE.Fog(0x87bce5, 100, 340);
 
-    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 300);
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 500);
     const hemi = new THREE.HemisphereLight(0xe5f5ff, 0x65734d, 2.1);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xffffff, 2.3);
     sun.position.set(-35, 55, 25);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
-    sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
+    sun.shadow.camera.left = -150; sun.shadow.camera.right = 150;
+    sun.shadow.camera.top = 150; sun.shadow.camera.bottom = -150;
     scene.add(sun);
 
     // A classic, flat Roblox-style baseplate.
     const plate = new THREE.Mesh(
-      new THREE.BoxGeometry(160, 2, 160),
+      new THREE.BoxGeometry(320, 2, 320),
       new THREE.MeshStandardMaterial({ color: 0x4d9b52, roughness: 1 })
     );
     plate.position.y = -1;
     plate.receiveShadow = true;
     scene.add(plate);
 
-    const grid = new THREE.GridHelper(160, 80, 0x367c3d, 0x70b876);
+    const grid = new THREE.GridHelper(320, 160, 0x367c3d, 0x70b876);
     grid.position.y = 0.012;
     scene.add(grid);
 
     // Small raised studs across the baseplate.
     const studGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12);
     const studMat = new THREE.MeshStandardMaterial({ color: 0x65ad68, roughness: 1 });
-    const studs = new THREE.InstancedMesh(studGeo, studMat, 40 * 40);
+    const studs = new THREE.InstancedMesh(studGeo, studMat, 80 * 80);
     const dummy = new THREE.Object3D();
     let studIndex = 0;
-    for (let x = -78; x <= 78; x += 4) {
-      for (let z = -78; z <= 78; z += 4) {
+    for (let x = -158; x <= 158; x += 4) {
+      for (let z = -158; z <= 158; z += 4) {
         dummy.position.set(x, 0.06, z);
         dummy.updateMatrix();
         studs.setMatrixAt(studIndex++, dummy.matrix);
@@ -200,7 +200,7 @@
     // Wide asphalt road running across the baseplate, with shoulders and lane markings.
     const roadCenterX = 7;
     const road = new THREE.Mesh(
-      new THREE.BoxGeometry(14, 0.14, 160),
+      new THREE.BoxGeometry(14, 0.14, 320),
       new THREE.MeshStandardMaterial({ color: 0x292e35, roughness: 1 })
     );
     road.position.set(roadCenterX, 0.07, 0);
@@ -209,7 +209,7 @@
 
     const shoulderMaterial = new THREE.MeshStandardMaterial({ color: 0x777b7e, roughness: 1 });
     for (const side of [-1, 1]) {
-      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 160), shoulderMaterial);
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 320), shoulderMaterial);
       shoulder.position.set(roadCenterX + side * 6.85, 0.158, 0);
       shoulder.receiveShadow = true;
       scene.add(shoulder);
@@ -217,7 +217,7 @@
 
     const lanePaint = new THREE.MeshStandardMaterial({ color: 0xf4e8b5, roughness: 1 });
     const centerLine = new THREE.BoxGeometry(0.2, 0.035, 4.2);
-    for (let z = -74; z <= 74; z += 11) {
+    for (let z = -150; z <= 150; z += 11) {
       const dash = new THREE.Mesh(centerLine, lanePaint);
       dash.position.set(roadCenterX, 0.16, z);
       scene.add(dash);
@@ -225,7 +225,7 @@
 
     const edgePaint = new THREE.MeshStandardMaterial({ color: 0xf2f2ed, roughness: 1 });
     for (const side of [-1, 1]) {
-      const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.035, 160), edgePaint);
+      const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.035, 320), edgePaint);
       edgeLine.position.set(roadCenterX + side * 6.25, 0.16, 0);
       scene.add(edgeLine);
     }
@@ -566,8 +566,8 @@
           if (Math.abs(carSpeed) > 0.15) car.rotation.y += carSteer * Math.sign(carSpeed) * 1.65 * dt * Math.min(1, Math.abs(carSpeed) / 4);
           car.position.x -= Math.sin(car.rotation.y) * carSpeed * dt;
           car.position.z -= Math.cos(car.rotation.y) * carSpeed * dt;
-          car.position.x = THREE.MathUtils.clamp(car.position.x, -77, 77);
-          car.position.z = THREE.MathUtils.clamp(car.position.z, -77, 77);
+          car.position.x = THREE.MathUtils.clamp(car.position.x, -157, 157);
+          car.position.z = THREE.MathUtils.clamp(car.position.z, -157, 157);
           for (const wheel of wheels) wheel.rotation.x += carSpeed * dt / 0.48;
           for (const wheelPivot of frontWheelPivots) wheelPivot.rotation.y = carSteer * 0.48;
           updateCamera();
@@ -603,8 +603,8 @@
           verticalVelocity = 0;
           grounded = true;
         }
-        player.position.x = THREE.MathUtils.clamp(player.position.x, -78, 78);
-        player.position.z = THREE.MathUtils.clamp(player.position.z, -78, 78);
+        player.position.x = THREE.MathUtils.clamp(player.position.x, -158, 158);
+        player.position.z = THREE.MathUtils.clamp(player.position.z, -158, 158);
         // Resolve collision per axis so the player slides along the car instead of freezing.
         const attemptedX = player.position.x;
         const attemptedZ = player.position.z;
